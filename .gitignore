@@ -1,0 +1,17 @@
+# Build artifacts
+.build/
+build/
+*.o
+*.swp
+*.DS_Store
+.DS_Store
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+
+# Swift Package Manager
+.swiftpm/
+Package.resolved
