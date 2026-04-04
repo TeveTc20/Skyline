@@ -6,13 +6,12 @@ struct SearchBarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Search field
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.secondary)
 
-                TextField("Search cities...", text: $store.searchText)
+                TextField("Add a city...", text: $store.searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13, design: .rounded))
                     .focused($isFocused)
@@ -20,42 +19,64 @@ struct SearchBarView: View {
                 if !store.searchText.isEmpty {
                     Button(action: { store.searchText = "" }) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondary.opacity(0.5))
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary.opacity(0.3))
                     }
                     .buttonStyle(.plain)
                     .transition(.scale.combined(with: .opacity))
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Color.primary.opacity(0.04))
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(
-                        isFocused ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.06),
-                        lineWidth: isFocused ? 1 : 0.5
-                    )
-            )
-            .animation(.easeInOut(duration: 0.2), value: isFocused)
+            .animation(.easeInOut(duration: 0.15), value: isFocused)
 
-            // Search results
+            // Results
             if !store.searchResults.isEmpty {
-                ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(store.searchResults) { city in
-                            SearchResultRow(city: city) {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                    store.addCity(city)
-                                }
+                VStack(spacing: 0) {
+                    ForEach(store.searchResults) { city in
+                        Button(action: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                store.addCity(city)
                             }
+                        }) {
+                            HStack(spacing: 12) {
+                                Text(city.flagEmoji)
+                                    .font(.system(size: 16))
+
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(city.name)
+                                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                                        .foregroundColor(.primary)
+                                    Text("\(city.country) \u{00B7} \(city.abbreviation)")
+                                        .font(.system(size: 10, design: .rounded))
+                                        .foregroundColor(.secondary)
+                                }
+
+                                Spacer()
+
+                                Text(city.formattedTime())
+                                    .font(.system(size: 14, weight: .ultraLight, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundColor(.secondary)
+
+                                Image(systemName: "plus")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundColor(.accentColor.opacity(0.5))
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color.clear)
+                            )
                         }
+                        .buttonStyle(SearchResultButtonStyle())
                     }
                 }
-                .frame(maxHeight: 200)
                 .padding(.top, 6)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -64,67 +85,19 @@ struct SearchBarView: View {
     }
 }
 
-struct SearchResultRow: View {
-    let city: CityTimezone
-    let onAdd: () -> Void
-
+struct SearchResultButtonStyle: ButtonStyle {
     @State private var isHovered = false
 
-    var body: some View {
-        Button(action: onAdd) {
-            HStack(spacing: 10) {
-                Text(city.flagEmoji)
-                    .font(.system(size: 16))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 5) {
-                        Text(city.name)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundColor(.primary)
-
-                        Text(city.abbreviation)
-                            .font(.system(size: 8, weight: .bold, design: .monospaced))
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(
-                                Capsule()
-                                    .fill(Color.primary.opacity(0.06))
-                            )
-                    }
-
-                    HStack(spacing: 4) {
-                        Text(city.country)
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary)
-
-                        if !city.isLocalTimezone {
-                            Text(city.differenceFromLocal())
-                                .font(.system(size: 9, weight: .medium, design: .rounded))
-                                .foregroundColor(.secondary.opacity(0.6))
-                        }
-                    }
-                }
-
-                Spacer()
-
-                Text(city.formattedTime())
-                    .font(.system(size: 13, weight: .light, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(.secondary)
-
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 16))
-                    .foregroundColor(.accentColor.opacity(isHovered ? 0.9 : 0.5))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isHovered ? Color.primary.opacity(0.06) : Color.primary.opacity(0.02))
+                    .fill(configuration.isPressed ? Color.primary.opacity(0.06) : Color.clear)
             )
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+            .onHover { isHovered = $0 }
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isHovered ? Color.primary.opacity(0.03) : Color.clear)
+            )
     }
 }

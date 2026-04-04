@@ -12,13 +12,11 @@ struct LocalTimeHeaderView: View {
         return Double(h * 60 + m)
     }
 
-    private var localHourFloat: Double {
-        localMinute / 60.0
-    }
+    private var localHourFloat: Double { localMinute / 60.0 }
 
     private var colonOpacity: Double {
         let second = Calendar.current.component(.second, from: store.currentDate)
-        return second % 2 == 0 ? 1.0 : 0.3
+        return second % 2 == 0 ? 1.0 : 0.2
     }
 
     private var timeComponents: (hours: String, minutes: String) {
@@ -28,75 +26,54 @@ struct LocalTimeHeaderView: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 8) {
             // Sun arc
             SunArcView(hourFloat: localHourFloat)
-                .frame(height: 28)
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
+                .frame(height: 24)
+                .padding(.horizontal, 16)
 
-            // Big time with pulsing colon
+            // Big time
             HStack(spacing: 0) {
                 Text(timeComponents.hours)
-                    .font(.system(size: 46, weight: .ultraLight, design: .rounded))
+                    .font(.system(size: 54, weight: .ultraLight, design: .rounded))
                     .monospacedDigit()
 
                 Text(":")
-                    .font(.system(size: 42, weight: .ultraLight, design: .rounded))
+                    .font(.system(size: 48, weight: .ultraLight, design: .rounded))
                     .opacity(store.timeTravelOffset == 0 ? colonOpacity : 1.0)
-                    .animation(.easeInOut(duration: 0.3), value: colonOpacity)
+                    .animation(.easeInOut(duration: 0.25), value: colonOpacity)
 
                 Text(timeComponents.minutes)
-                    .font(.system(size: 46, weight: .ultraLight, design: .rounded))
+                    .font(.system(size: 54, weight: .ultraLight, design: .rounded))
                     .monospacedDigit()
 
                 if store.timeTravelOffset == 0 {
                     Text(CityTimezone.localFormattedSeconds())
-                        .font(.system(size: 16, weight: .thin, design: .rounded))
+                        .font(.system(size: 16, weight: .ultraLight, design: .rounded))
                         .monospacedDigit()
-                        .foregroundColor(.secondary.opacity(0.4))
-                        .padding(.leading, 2)
-                        .padding(.bottom, -8)
+                        .foregroundColor(.secondary.opacity(0.5))
+                        .padding(.leading, 3)
+                        .padding(.bottom, -12)
                         .frame(width: 22, alignment: .leading)
                 }
             }
             .foregroundColor(.primary)
 
-            // Date + timezone info
-            HStack(spacing: 0) {
+            // Date line
+            HStack(spacing: 6) {
                 Text(CityTimezone.localFormattedDate(offsetBy: store.timeTravelOffset))
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundColor(.secondary)
-
-                Text("  \u{2022}  ")
-                    .font(.system(size: 7))
-                    .foregroundColor(.secondary.opacity(0.25))
-
+                Text("\u{00B7}")
+                    .foregroundColor(.secondary.opacity(0.4))
                 Text(CityTimezone.localCityName)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.secondary)
-
-                Text(" ")
-
                 Text(CityTimezone.localAbbreviation)
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundColor(.accentColor.opacity(0.8))
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1.5)
-                    .background(
-                        Capsule().fill(Color.accentColor.opacity(0.1))
-                    )
+                    .foregroundColor(.blue.opacity(0.7))
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
             }
+            .font(.system(size: 11, weight: .regular, design: .rounded))
+            .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(TimeColorEngine.gradient(for: localMinute))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.04), lineWidth: 0.5)
-                )
-        )
     }
 }

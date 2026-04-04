@@ -3,30 +3,9 @@ import AppKit
 
 struct PopoverContentView: View {
     @ObservedObject var store: TimezoneStore
-    @Environment(\.colorScheme) var colorScheme
-
     var body: some View {
         ContentView(store: store)
-            .background(
-                ZStack {
-                    VisualEffectBackground()
-                    LinearGradient(
-                        colors: colorScheme == .dark
-                            ? [
-                                Color(red: 0.08, green: 0.06, blue: 0.14).opacity(0.7),
-                                Color(red: 0.05, green: 0.07, blue: 0.15).opacity(0.5),
-                                Color(red: 0.06, green: 0.04, blue: 0.12).opacity(0.6)
-                              ]
-                            : [
-                                Color(red: 0.95, green: 0.94, blue: 0.98).opacity(0.6),
-                                Color(red: 0.93, green: 0.95, blue: 1.0).opacity(0.4),
-                                Color(red: 0.94, green: 0.93, blue: 0.97).opacity(0.5)
-                              ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                }
-            )
+            .background(VisualEffectBackground())
     }
 }
 
@@ -34,7 +13,7 @@ struct VisualEffectBackground: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.blendingMode = .behindWindow
-        view.material = .hudWindow
+        view.material = .popover
         view.state = .active
         return view
     }
@@ -47,21 +26,60 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // ── Header bar ──
-            headerBar
+            // ── Header ──
+            HStack {
+                Image(systemName: "globe.desk")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary.opacity(0.6))
 
-            // ── Local time hero ──
+                Text("Skyline")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundColor(.primary.opacity(0.8))
+
+                Spacer()
+
+                if !store.cities.isEmpty {
+                    Button(action: { shareAll() }) {
+                        Image(systemName: showShareConfirm ? "checkmark" : "square.on.square")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(showShareConfirm ? .green : .secondary.opacity(0.35))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Copy all times")
+                    .frame(width: 28, height: 22)
+
+                    Button(action: { store.cycleSortMode() }) {
+                        Image(systemName: store.sortMode.icon)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Sort: \(store.sortMode.label)")
+                    .frame(width: 28, height: 22)
+                }
+
+                Button(action: { NSApplication.shared.terminate(nil) }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(.secondary.opacity(0.5))
+                }
+                .buttonStyle(.plain)
+                .help("Quit")
+                .frame(width: 22, height: 22)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+
+            // ── Local time ──
             LocalTimeHeaderView(store: store)
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 12)
 
-            Divider().opacity(0.4).padding(.horizontal, 14)
-
-            // ── Search bar ──
+            // ── Search ──
             SearchBarView(store: store)
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 8)
 
             // ── City list ──
             cityListSection
@@ -69,138 +87,87 @@ struct ContentView: View {
             // ── Time Converter ──
             if store.searchText.isEmpty && !store.cities.isEmpty {
                 TimeConverterView(store: store)
+                    .padding(.horizontal, 4)
                     .padding(.bottom, 2)
             }
 
-            Divider().opacity(0.4).padding(.horizontal, 14)
+            // ── Time Travel ──
+            if store.searchText.isEmpty {
+                TimeTravelSlider(store: store)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 2)
+                    .padding(.bottom, 4)
+            }
 
-            // ── Time Travel Slider ──
-            TimeTravelSlider(store: store)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+            // ── World stats ──
+            if store.searchText.isEmpty && !store.cities.isEmpty {
+                WorldStatsBar(store: store)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 4)
+            }
 
-            // ── Support ──
+            // ── Footer ──
             Button(action: {
                 if let url = URL(string: "https://www.paypal.com/donate/?hosted_button_id=DMT73NQXDQ882") {
                     NSWorkspace.shared.open(url)
                 }
             }) {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     Text("\u{2615}")
-                        .font(.system(size: 11))
-                    Text("Support the Creator")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .font(.system(size: 13))
+                    Text("Support Skyline")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
                 }
-                .foregroundColor(.secondary.opacity(0.35))
+                .foregroundColor(.accentColor.opacity(0.6))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 5)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.accentColor.opacity(0.06))
+                )
             }
             .buttonStyle(.plain)
-            .onHover { h in
-                if h { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-            }
-            .padding(.bottom, 6)
+            .onHover { h in if h { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
         }
-        .frame(width: 400)
+        .frame(width: 370)
     }
-
-    // MARK: - Header
-
-    private var headerBar: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "globe.desk")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.linearGradient(
-                    colors: [Color(red: 0.3, green: 0.5, blue: 0.95), Color(red: 0.55, green: 0.35, blue: 0.9)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                ))
-
-            Text("Skyline")
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundColor(.secondary)
-
-            Spacer()
-
-            if !store.cities.isEmpty {
-                // Compact toggle
-                Button(action: { withAnimation(.spring(response: 0.3)) { store.toggleCompact() } }) {
-                    Image(systemName: store.isCompact ? "rectangle.expand.vertical" : "rectangle.compress.vertical")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.secondary.opacity(0.4))
-                        .frame(width: 24, height: 20)
-                }
-                .buttonStyle(.plain)
-                .help(store.isCompact ? "Detailed view" : "Compact view")
-
-                // Sort toggle
-                Button(action: { store.cycleSortMode() }) {
-                    HStack(spacing: 3) {
-                        Image(systemName: store.sortMode.icon)
-                            .font(.system(size: 9, weight: .medium))
-                    }
-                    .foregroundColor(.secondary.opacity(0.4))
-                    .frame(width: 24, height: 20)
-                }
-                .buttonStyle(.plain)
-                .help("Sort: \(store.sortMode.label)")
-
-                // Share all
-                Button(action: { shareAll() }) {
-                    Image(systemName: showShareConfirm ? "checkmark.circle.fill" : "doc.on.doc")
-                        .font(.system(size: 11))
-                        .foregroundColor(showShareConfirm ? .green.opacity(0.7) : .secondary.opacity(0.35))
-                        .frame(width: 24, height: 20)
-                }
-                .buttonStyle(.plain)
-                .help("Copy all times")
-            }
-
-            Button(action: { NSApplication.shared.terminate(nil) }) {
-                Image(systemName: "power.circle.fill")
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondary.opacity(0.25))
-            }
-            .buttonStyle(.plain)
-            .help("Quit Skyline")
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
-    }
-
-    // MARK: - City List
 
     @ViewBuilder
     private var cityListSection: some View {
         if !store.searchText.isEmpty && !store.searchResults.isEmpty {
-            // Search results showing, hide city list
+            // search results visible
         } else if !store.searchText.isEmpty && store.searchResults.isEmpty {
-            VStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 24, weight: .thin))
-                    .foregroundColor(.secondary.opacity(0.25))
-                Text("No cities found for \"\(store.searchText)\"")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+            VStack(spacing: 10) {
+                Text("No results")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundColor(.secondary.opacity(0.4))
-                Text("Try a different city or country name")
-                    .font(.system(size: 10, weight: .regular, design: .rounded))
-                    .foregroundColor(.secondary.opacity(0.3))
+                Text("Try another city or country")
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundColor(.secondary.opacity(0.5))
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 30)
+            .frame(maxWidth: .infinity).padding(.vertical, 40)
         } else if store.cities.isEmpty {
-            EmptyStateView()
-                .frame(maxHeight: 200)
+            VStack(spacing: 14) {
+                Image(systemName: "globe.desk")
+                    .font(.system(size: 32, weight: .ultraLight))
+                    .foregroundColor(.secondary.opacity(0.2))
+                Text("Add your first city")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundColor(.secondary.opacity(0.4))
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 40)
         } else {
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: store.isCompact ? 2 : 6) {
+                VStack(spacing: 5) {
                     ForEach(Array(store.sortedCities.enumerated()), id: \.element.id) { index, city in
                         TimezoneRowView(
                             city: city,
                             offset: store.timeTravelOffset,
                             index: index,
                             onDelete: {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                     store.removeCity(city)
                                 }
                             },
@@ -208,51 +175,67 @@ struct ContentView: View {
                         )
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
             }
-            .frame(maxHeight: store.isCompact ? 280 : 380)
+            .frame(maxHeight: 400)
         }
     }
 
     private func shareAll() {
-        let text = store.shareAllTimes()
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        withAnimation { showShareConfirm = true }
+        NSPasteboard.general.setString(store.shareAllTimes(), forType: .string)
+        withAnimation(.spring()) { showShareConfirm = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation { showShareConfirm = false }
+            withAnimation(.spring()) { showShareConfirm = false }
         }
     }
 }
 
-// MARK: - Empty State
+// MARK: - World Stats
 
-struct EmptyStateView: View {
+struct WorldStatsBar: View {
+    @ObservedObject var store: TimezoneStore
+
+    private var uniqueTimezones: Int {
+        Set(store.cities.map { $0.timeZoneIdentifier }).count
+    }
+
+    private var awakeCount: Int {
+        store.cities.filter { $0.availability() != .sleeping }.count
+    }
+
+    private var timeSpan: String {
+        guard store.cities.count >= 2 else { return "" }
+        let offsets = store.cities.map { $0.differenceHours() }
+        let span = (offsets.max() ?? 0) - (offsets.min() ?? 0)
+        return "\(Int(abs(span)))h span"
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "globe.desk")
-                .font(.system(size: 40, weight: .thin))
-                .foregroundColor(.secondary.opacity(0.25))
-
-            Text("No cities yet")
-                .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundColor(.secondary.opacity(0.5))
-
-            Text("Search above to add timezones")
-                .font(.system(size: 11, weight: .regular, design: .rounded))
-                .foregroundColor(.secondary.opacity(0.3))
-
-            HStack(spacing: 4) {
-                Image(systemName: "command").font(.system(size: 9))
-                Image(systemName: "shift").font(.system(size: 9))
-                Text("T to toggle from anywhere")
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+        HStack(spacing: 0) {
+            statItem(value: "\(store.cities.count)", label: "cities")
+            Spacer()
+            statItem(value: "\(uniqueTimezones)", label: "zones")
+            Spacer()
+            statItem(value: "\(awakeCount)/\(store.cities.count)", label: "awake")
+            if !timeSpan.isEmpty {
+                Spacer()
+                statItem(value: timeSpan, label: "coverage")
             }
-            .foregroundColor(.secondary.opacity(0.25))
-            .padding(.top, 4)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.vertical, 30)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
+    }
+
+    private func statItem(value: String, label: String) -> some View {
+        VStack(spacing: 1) {
+            Text(value)
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .foregroundColor(.secondary)
+            Text(label)
+                .font(.system(size: 8, weight: .regular, design: .rounded))
+                .foregroundColor(.secondary.opacity(0.5))
+        }
     }
 }
