@@ -8,6 +8,10 @@ Skyline lives in your menu bar and gives you instant access to world clocks, tim
 ![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange?style=flat-square&logo=swift)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
+### [![Download Skyline](https://img.shields.io/badge/Download-Skyline%20v1.0.0-blue?style=for-the-badge&logo=apple)](https://github.com/TeveTc20/Skyline/releases/latest/download/Skyline.dmg)
+
+> **Install:** Download the DMG, open it, drag Skyline to Applications, and launch. Look for the globe icon in your menu bar.
+
 ---
 
 ## Features
